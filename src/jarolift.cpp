@@ -7,6 +7,7 @@
 #include <timer.h>
 #include <shutterPosition.h>
 #include <remoteMapping.h>
+#include <RCSwitch.h>
 
 #define MAX_CMD 20
 #define SEND_CYCLE 500
