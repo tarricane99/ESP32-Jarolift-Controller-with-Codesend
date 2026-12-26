@@ -1206,10 +1206,13 @@ void JaroliftController::sendOOK(uint32_t code) {
     return;
   }
 
-  // 1. CC1101 in den Sende-Modus (TX) versetzen
+  // 1. GDO0 am CC1101 invertieren (HIGH = Träger AN, LOW = Träger AUS)
+  cc1101_.writeReg(CC1101_IOCFG0, CC1101_DEFVAL_IOCFG0 | 0x40);
+
+  // 2. CC1101 in den Sende-Modus (TX) versetzen
   enterTx();
 
-  // 2. GDO0 (GPIO 3) kurz für RCSwitch als normalen Ausgang freigeben
+  // 3. GDO0 (GPIO 3) kurz für RCSwitch als normalen Ausgang freigeben
   pinMode(gpio_.gdo0, OUTPUT);
   digitalWrite(gpio_.gdo0, LOW);
 
@@ -1219,11 +1222,14 @@ void JaroliftController::sendOOK(uint32_t code) {
   mySwitch.setPulseLength(350); // Standard-Pulslänge für Protokoll 1
   mySwitch.setRepeatTransmit(10);
 
-  // 3. 24-Bit-Funkcode senden
+  // 4. 24-Bit-Funkcode senden
   mySwitch.send(code, 24);
   mySwitch.disableTransmit();
 
-  // 4. CC1101 & RMT sauber zurück auf Jarolift (RX) setzen
+  // 5. GDO0-Invertierung wieder auf Jarolift-Standard zurücksetzen
+  cc1101_.writeReg(CC1101_IOCFG0, CC1101_DEFVAL_IOCFG0);
+
+  // 6. CC1101 & RMT sauber zurück auf Jarolift (RX) setzen
   initRmt();
   enterRx();
 }
