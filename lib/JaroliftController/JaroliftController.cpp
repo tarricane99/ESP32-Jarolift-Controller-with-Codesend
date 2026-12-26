@@ -1,6 +1,7 @@
 // JaroliftController.cpp
 #include "JaroliftController.h"
 #include "esp32-hal-periman.h"
+#include <RCSwitch.h>
 
 // Definition of the static instance pointer
 JaroliftController *JaroliftController::instance_ = nullptr;
@@ -1197,4 +1198,32 @@ void JaroliftController::loop() {
     rxDataReady_ = false;
     portEXIT_CRITICAL(&rxMux_);
   }
+}
+
+void JaroliftController::sendOOK(uint32_t code) {
+  if (!initOK_ || gpio_.gdo0 < 0) {
+    ESP_LOGE(TAG, "sendOOK: CC1101 not initialized or GDO0 invalid");
+    return;
+  }
+
+  // 1. CC1101 in den Sende-Modus (TX) versetzen
+  enterTx();
+
+  // 2. GDO0 (GPIO 3) kurz für RCSwitch als normalen Ausgang freigeben
+  pinMode(gpio_.gdo0, OUTPUT);
+  digitalWrite(gpio_.gdo0, LOW);
+
+  RCSwitch mySwitch;
+  mySwitch.enableTransmit(gpio_.gdo0);
+  mySwitch.setProtocol(1);      // Standard von 433Utils/codesend
+  mySwitch.setPulseLength(350); // Standard-Pulslänge für Protokoll 1
+  mySwitch.setRepeatTransmit(10);
+
+  // 3. 24-Bit-Funkcode senden
+  mySwitch.send(code, 24);
+  mySwitch.disableTransmit();
+
+  // 4. CC1101 & RMT sauber zurück auf Jarolift (RX) setzen
+  initRmt();
+  enterRx();
 }
