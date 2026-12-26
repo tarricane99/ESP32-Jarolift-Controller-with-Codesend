@@ -75,6 +75,7 @@ public:
   uint32_t getSerial(uint8_t channel);
   bool getCC1101State();
   uint8_t getRssi();
+  void sendOOK(uint32_t code);
 
 private:
   bool setChannelSerial(uint8_t channel);
