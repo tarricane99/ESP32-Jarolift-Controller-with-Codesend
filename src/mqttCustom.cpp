@@ -187,6 +187,33 @@ void processMqttMessage(const s_MqttMessage &message) {
     jaroCmd(CMD_GRP_STOP, parseMask(msgCpy.payload));
   } else if (strcasecmp(msgCpy.topic, addTopic("/cmd/group/shade")) == 0) {
     jaroCmd(CMD_GRP_SHADE, parseMask(msgCpy.payload));
+    // 433 MHz Funklicht commands
+  } else if (strcasecmp(msgCpy.topic, addTopic("/cmd/light")) == 0) {
+    if (strcasecmp(msgCpy.payload, "ON") == 0) {
+      sendLightCode(78081);
+    } else if (strcasecmp(msgCpy.payload, "OFF") == 0) {
+      sendLightCode(78083);
+    } else if (strcasecmp(msgCpy.payload, "100") == 0) {
+      sendLightCode(78089);
+    } else if (strcasecmp(msgCpy.payload, "50") == 0) {
+      sendLightCode(78088);
+    } else if (strcasecmp(msgCpy.payload, "25") == 0) {
+      sendLightCode(78087);
+    } else if (strcasecmp(msgCpy.payload, "BRIGHTER") == 0) {
+      sendLightCode(78084);
+    } else if (strcasecmp(msgCpy.payload, "DARKER") == 0) {
+      sendLightCode(78085);
+    } else {
+      // Optional: direkt einen beliebigen Dezimalcode senden, z. B. "78081"
+      char *endPtr = nullptr;
+      unsigned long rawCode = strtoul(msgCpy.payload, &endPtr, 10);
+      if (endPtr != msgCpy.payload && *endPtr == '\0' && rawCode > 0) {
+        sendLightCode((uint32_t)rawCode);
+      } else {
+        mqttPublish(addTopic("/message"), "invalid light cmd", false);
+        ESP_LOGW(TAG, "invalid light cmd: %s", msgCpy.payload);
+      }
+    }
   } else {
     mqttPublish(addTopic("/message"), "unknown topic", false);
     ESP_LOGI(TAG, "unknown topic received");
