@@ -42,3 +42,5 @@ bool jaroCommandsPending();
 // Estimated opening: 0 closed, 100 open; -1 reports motion or MQTT None.
 enum class ShutterMotion : uint8_t { Still, Opening, Closing };
 void mqttSendPosition(uint8_t channel, int8_t position, ShutterMotion motion);
+
+void sendLightCode(uint32_t code);
