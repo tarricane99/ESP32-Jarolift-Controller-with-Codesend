@@ -319,27 +319,6 @@ bool jaroPositionSend(uint8_t channel, JaroCmdType type) {
  * @return  none
  * *******************************************************************/
 void sendLightCode(uint32_t code) {
-  static RCSwitch lightSwitch;
-  const int txPin = config.gpio.gdo0; // GPIO 3 on your ESP32-C3
-
-  if (txPin < 0) {
-    ESP_LOGE(TAG, "GDO0 pin not configured");
-    return;
-  }
-
-  ESP_LOGI(TAG, "Sending 433MHz light code: %lu on GPIO %d", (unsigned long)code, txPin);
-
-  // 1. CC1101 in Async-TX über GDO0 vorbereiten & RCSwitch konfigurieren
-  pinMode(txPin, OUTPUT);
-  lightSwitch.enableTransmit(txPin);
-  lightSwitch.setProtocol(1);      // Standard von 433Utils/codesend
-  lightSwitch.setPulseLength(350); // Standard-Pulslänge für Protokoll 1
-  lightSwitch.setRepeatTransmit(10);
-
-  // 2. 24-Bit-Funkcode senden
-  lightSwitch.send(code, 24);
-  lightSwitch.disableTransmit();
-
-  // 3. CC1101 sauber wieder für Jarolift initialisieren
-  jarolift.begin();
+  ESP_LOGI(TAG, "Sending 433MHz light code: %lu", (unsigned long)code);
+  jarolift.sendOOK(code);
 }
