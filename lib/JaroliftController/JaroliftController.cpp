@@ -1206,30 +1206,41 @@ void JaroliftController::sendOOK(uint32_t code) {
     return;
   }
 
-  // 1. GDO0 am CC1101 invertieren (HIGH = Träger AN, LOW = Träger AUS)
-  cc1101_.writeReg(CC1101_IOCFG0, CC1101_DEFVAL_IOCFG0 | 0x40);
-
-  // 2. CC1101 in den Sende-Modus (TX) versetzen
+  // 1. CC1101 in den Sende-Modus (TX) versetzen
+  cc1101_.writeReg(CC1101_IOCFG0, CC1101_DEFVAL_IOCFG0);
   enterTx();
 
-  // 3. GDO0 (GPIO 3) kurz für RCSwitch als normalen Ausgang freigeben
+  // 2. GDO0 (GPIO 3) als Ausgang konfigurieren (Idle = HIGH = Träger AUS)
   pinMode(gpio_.gdo0, OUTPUT);
-  digitalWrite(gpio_.gdo0, LOW);
+  digitalWrite(gpio_.gdo0, HIGH);
 
-  RCSwitch mySwitch;
-  mySwitch.enableTransmit(gpio_.gdo0);
-  mySwitch.setProtocol(1);      // Standard von 433Utils/codesend
-  mySwitch.setPulseLength(350); // Standard-Pulslänge für Protokoll 1
-  mySwitch.setRepeatTransmit(10);
+  // 3. 24-Bit-Code nach rc-switch Protokoll 1 (350 us) senden
+  //    Invertiert für Jarolift-CC1101-PATABLE: LOW = Träger AN, HIGH = Träger AUS
+  const uint32_t pulse = 350;
+  for (int rep = 0; rep < 10; rep++) {
+    for (int i = 23; i >= 0; i--) {
+      if ((code >> i) & 1) {
+        // Bit 1: 3x AN, 1x AUS
+        digitalWrite(gpio_.gdo0, LOW);
+        delayMicroseconds(pulse * 3);
+        digitalWrite(gpio_.gdo0, HIGH);
+        delayMicroseconds(pulse);
+      } else {
+        // Bit 0: 1x AN, 3x AUS
+        digitalWrite(gpio_.gdo0, LOW);
+        delayMicroseconds(pulse);
+        digitalWrite(gpio_.gdo0, HIGH);
+        delayMicroseconds(pulse * 3);
+      }
+    }
+    // Sync-Puls: 1x AN, 31x AUS
+    digitalWrite(gpio_.gdo0, LOW);
+    delayMicroseconds(pulse);
+    digitalWrite(gpio_.gdo0, HIGH);
+    delayMicroseconds(pulse * 31);
+  }
 
-  // 4. 24-Bit-Funkcode senden
-  mySwitch.send(code, 24);
-  mySwitch.disableTransmit();
-
-  // 5. GDO0-Invertierung wieder auf Jarolift-Standard zurücksetzen
-  cc1101_.writeReg(CC1101_IOCFG0, CC1101_DEFVAL_IOCFG0);
-
-  // 6. CC1101 & RMT sauber zurück auf Jarolift (RX) setzen
+  // 4. CC1101 & RMT sauber zurück auf Jarolift (RX) setzen
   initRmt();
   enterRx();
 }
